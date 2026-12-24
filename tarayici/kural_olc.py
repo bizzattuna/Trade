@@ -1,4 +1,4 @@
-"""liste.py'deki iki listenin birebir ayni kurallarini son 40 gunde olcer."""
+"""Ilk surumdeki iki listenin kurallarini son 40 gunde olcer."""
 import sys, numpy as np, pandas as pd
 x=pd.read_parquet(sys.argv[1]+"/oz.parquet"); G=86400000; x=x[(x.gunluk_hacim>1e5)&(x.t>=x.t.max()-40*G)]
 p=x.groupby("t").oynak24.rank(pct=True)+x.groupby("t").gecmis_patlama.rank(pct=True)

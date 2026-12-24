@@ -11,19 +11,22 @@ python liste.py --dongu    # her 15 dakikada yeniler
 ```
 `tradingview_listesi.txt` dosyası TradingView'de izleme listesi olarak içe aktarılabilir.
 
-## Listeler
-1. **Şimdi kıpırdayanlar:** son 1 saatte %2-10 artmış, 24 saatte %15'ten az artmış, işlem sayısı normalin en az 5 katı.
-2. **Sakin ama oynak:** oynaklık + son 14 günde yaptığı en büyük sıçrama puanında ilk 50; henüz yükselmemiş.
+## Liste
+Yalnızca fiyatı henüz yatay coinler (24s <%5, 4s <%2,5, 1s <%1,5 değişim). Sıralama: 14 günlük oynaklık + 14 günün en büyük 4 saatlik sıçraması. İlk 20 gösterilir.
 
-## Ölçüm (24.12.2026, son 40 gün; "sonra" = izleyen 4 saat)
-| | +%20 | +%10 | -%5 gördü |
-|---|---|---|---|
-| Kıpırdayanlar (~115 uyarı/gün) | %1,9 | %6,0 | %12,8 |
-| Sakin ama oynak (~35 coin) | %0,96 | %3,8 | %9,9 |
-| Tüm coinler | %0,34 | | |
+## Ölçüm (son 40 gün, izleyen 24 saat)
+| | +%20 | +%10 | -%10 gördü | ort. sonuç |
+|---|---|---|---|---|
+| İlk 10 | %4,8 | %13,8 | %8,8 | -%0,46 |
+| İlk 20 | %4,0 | %12,0 | %8,6 | -%0,46 |
+| Tüm yatay coinler | %1,4 | %5,0 | %5,8 | -%0,55 |
+
+Yükseliş öncesi hacim: olayların yalnızca %7,6'sında son 1 saat hacmi normalin 3 katıydı (yatay kalanlarda %2,4). Hacim çoğunlukla yükselişle aynı mumda geliyor (medyan 27 kat).
 
 Sınırlar: komisyon ve kayma dahil değil; bugün listede olmayan (kaldırılmış) coinler veride yok; tek bir 40 günlük dönem.
 
 ## Ölçümü tekrarlamak
 `python veri_indir.py veri` → `python analiz.py veri` → `python kural_olc.py veri`
+
+Yükseliş öncesi: `python oncesi.py veri` → `python yatay_kural.py veri`, `python oruntu.py veri` (örüntü tanıma modeli)
 (`simule.py`: makine öğrenmesi denemesi, `liste_testi.py`: puan seçimi)
