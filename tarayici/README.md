@@ -50,3 +50,10 @@ Kural: coin 24 saattir yatay, önceki 1 saatte %0,5-3 yükselmiş, son 15 dk mum
 | +%10 hedef / -%5 stop, işlem başına ortalama | -%0,17 (%95 aralık: -0,8 ile +0,5), komisyon hariç |
 
 Önce ufak yükseliş şartı iki dönem karşılaştırılarak seçildi; ileriye dönük sonuç daha zayıf olabilir. Tekrarlamak için: `python ilk_mum.py veri`
+
+# 1 dakikalık hacim ölçümleri
+`python indir_1dk.py dk1.npz 30` → `python hacim_1dk.py dk1.npz` ve `python hareket_1dk.py dk1.npz har.parquet` → `python hareket_kural.py har.parquet`
+
+Soru: 2 dk hacmi normalin 10+ katı olduktan sonraki 30 dk'da iki yönden birine %10+ hareket. Kural ilk 20 günde seçildi, son 10 günde sınandı:
+hacim ≥10x, 5 dk bandı ≥%7, son 60 dk'daki değişim ≥%8 (iki yönden biri) → son 10 günde 60 alarmın %48'i (29) hareket etti (%95 aralık: 34-62), günde 6 alarm. Yalnız hacim şartıyla oran %1.
+Yön belirlemez. Aynı anda 40+ coinde hacim patlayan piyasa geneli anlar hariçtir.
