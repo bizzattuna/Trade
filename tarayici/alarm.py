@@ -30,7 +30,7 @@ def kur():
     m = [u["message"]["chat"] for u in tg(token, "getUpdates") or [] if "message" in u]
     if not m: sys.exit("Mesaj bulunamadi. Bota mesaj yazdigindan emin olup tekrar dene.")
     AYAR.write_text(json.dumps({"token": token, "chat": m[-1]["id"]}))
-    if tg(token, "sendMessage", chat_id=m[-1]["id"], text="Kurulum tamam, alarmlar buraya gelecek."): print("Tamam! Simdi: python alarm.py")
+    if tg(token, "sendMessage", chat_id=m[-1]["id"], text="Kurulum tamam, alarmlar buraya gelecek."): print("Tamam! Artik botu calistirabilirsin.")
 
 def metin(z):
     return (f"🔔 {z.s}  ilk hacimli mum\nFiyat {z.c:.8g}  ({saat(z.t+ADIM)} kapanışı)\nMum: +%{z.mum:.1f}, hacim normalin {z.hk:.0f} katı\n"

@@ -3,3 +3,6 @@ veri/
 tradingview_listesi.txt
 ayar.json
 alarmlar.csv
+hacim_alarmlari.csv
+*.npz
+*.parquet

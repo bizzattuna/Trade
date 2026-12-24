@@ -57,3 +57,11 @@ Kural: coin 24 saattir yatay, önceki 1 saatte %0,5-3 yükselmiş, son 15 dk mum
 Soru: 2 dk hacmi normalin 10+ katı olduktan sonraki 30 dk'da iki yönden birine %10+ hareket. Kural ilk 20 günde seçildi, son 10 günde sınandı:
 hacim ≥10x, 5 dk bandı ≥%7, son 60 dk'daki değişim ≥%8 (iki yönden biri) → son 10 günde 60 alarmın %48'i (29) hareket etti (%95 aralık: 34-62), günde 6 alarm. Yalnız hacim şartıyla oran %1.
 Yön belirlemez. Aynı anda 40+ coinde hacim patlayan piyasa geneli anlar hariçtir.
+
+# Hacim botu (sadece coin adı gönderir)
+```
+python hacim_bot.py --kur    # bir kez
+python hacim_bot.py
+```
+Botun birebir aynı kuralı 30 günde (`python hacim_bot_test.py dk1.npz`): 547 alarm, günde ~19. Alarmdan SONRA 30 dk içinde bir yöne %10+: %41 (son 10 günde de %41, aralık 35-46); 60 dk: %53.
+Kayıt: `hacim_alarmlari.csv`

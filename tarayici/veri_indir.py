@@ -7,13 +7,14 @@ import requests, pandas as pd
 API = "https://data-api.binance.vision/api/v3"
 STABIL = {"USDC","FDUSD","TUSD","USDP","DAI","EUR","AEUR","EURI","USD1","XUSD","BFUSD","USDE","RLUSD","U","USDS","PYUSD","GBP","TRY","BRL"}
 DK = {"1m":1, "5m":5, "15m":15, "1h":60}
+BEKLE = 0.025   # istekler arasi sn
 yerel = threading.local(); kilit = threading.Lock(); sonraki = [0.0]
 
 def al(yol, **p):
     if not hasattr(yerel, "s"): yerel.s = requests.Session()
     for deneme in range(6):
         with kilit:  # en fazla ~40 istek/sn (dakikada ~4800 agirlik, sinir 6000)
-            bekle = max(0, sonraki[0] - time.time()); sonraki[0] = max(time.time(), sonraki[0]) + 0.025
+            bekle = max(0, sonraki[0] - time.time()); sonraki[0] = max(time.time(), sonraki[0]) + BEKLE
         time.sleep(bekle)
         try: r = yerel.s.get(f"{API}/{yol}", params=p, timeout=30)
         except requests.RequestException: time.sleep(2**deneme); continue
