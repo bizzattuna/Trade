@@ -9,8 +9,10 @@ HISSE="AAPL AMD ANT AVGO AXTI BABA BMNR BNC COIN CRCL CRWV DRAM EWY GOOGL INTC K
 HARIC={x+"BUSDT" for x in HISSE}|{"PAXGUSDT","XAUTUSDT"}
 
 @njit(cache=True)
-def kurulum(h,l,c,v,tr,gunmum,minhac):
-    """Her satir: t(giris mumu), stop, h1, h2, EQ, RL, RH, skor, b, q"""
+def kurulum(h,l,c,v,tr,gunmum,minhac,fvg,choch):
+    """Her satir: t(giris mumu), stop, h1, h2, EQ, RL, RH, skor, b, q, fvg alt, fvg ust, choch seviyesi
+    fvg: deviation ucu, soldaki (en cok 300 mum) doldurulmamis boslugun kalan kismina girmeli, altinda kapanis olmamali
+    choch: giris icin deviation dibinden onceki son tepenin ustunde kapanis gerekir"""
     n=len(c); out=[]; k=2
     ph=np.zeros(n,np.bool_); pl=np.zeros(n,np.bool_)
     for i in range(k,n-k):
@@ -54,13 +56,29 @@ def kurulum(h,l,c,v,tr,gunmum,minhac):
             if ih[nh-1]-ih[0]<.3*L or ih[nh-1]<.45*L: continue
             if abs((sxy-sx*sy/L)/(sxx-sx*sx/L))>.5: continue
             # deviation: iceri ilk kapanisi bekle
-            dl=l[q]; dis=0; t=-1
-            for x in range(q,min(n,q+int(.12*L)+3)):
-                dl=min(dl,l[x])
-                if h[x]>=RL+.8*H: break
-                if c[x]>RL+.02*H: t=x; break
-                dis+=1
+            dl=l[q]; dq=q; dis=0; t=-1; son=q+int(.12*L)+3; lim=q+max(30,int(.3*L)) if choch else son
+            sev=0.; mc=1e300
+            for x in range(q,min(n,lim)):
+                if l[x]<dl: dl=l[x]; dq=x
+                mc=min(mc,c[x])
+                if h[x]>=RL+.8*H or (RL-dl)/H>.4: break
+                if c[x]>RL+.02*H:
+                    if not choch: t=x; break
+                    p=dq-1
+                    while p>b and not ph[p]: p-=1
+                    if p+k<=x and x>dq and c[x]>h[p]: t=x; sev=h[p]; break
+                elif c[x]<RL:
+                    dis+=1
+                    if dis>int(.12*L)+2: break
             if t<0 or (RL-dl)/H>.4: continue
+            fa=0.; fu=0.
+            if fvg:
+                en=1e300; var=False
+                for x in range(q-1,max(1,q-300),-1):          # x: boslugun ucuncu mumu; en = sonraki en dusuk (deviation oncesi)
+                    alt_=h[x-2] if x>=2 else 1e300; ust_=min(l[x],en)
+                    if ust_-alt_>=.25*(ctr[q]-ctr[b])/L and alt_<RL and dl<=ust_ and mc>=alt_: var=True; fa=alt_; fu=ust_; break
+                    en=min(en,l[x])
+                if not var: continue
             mx=-1e300; nc=0; nt=0; h1=1e300; h2=-1e300      # alinmamis tepeler
             for x in range(t,b-1,-1):
                 if x<q and ph[x] and (h[x]-RL)/H>=.8:
@@ -71,7 +89,7 @@ def kurulum(h,l,c,v,tr,gunmum,minhac):
             e=c[t]
             if (e-RL)/H>.5 or (h1-e)/(e-dl)<1.5: continue
             sk=min(nc,4)*1.2-(nt-nc)*.35+min(nl,4)*.7+min(nh,4)*.7+min(ne,5)*.3+min(ust,alt)/L*4+min(L/100,1)-max(0,.08-(RL-dl)/H)*10
-            out.append((float(t),dl,h1,h2,(RL+RH)/2,RL,RH,sk,float(b),float(q)))
+            out.append((float(t),dl,h1,h2,(RL+RH)/2,RL,RH,sk,float(b),float(q),fa,fu,sev))
     return out
 
 @njit(cache=True)
@@ -83,6 +101,7 @@ def sonuc(o,h,l,c,t,stop,hed):
         if h[x]>=hed: return x,max(o[x],hed),1
     return n-1,c[-1],0
 
+VARY={'temel':(0,0),'fvg':(1,0),'choch':(0,1),'ikisi':(1,1)}
 def isle(a):
     s,tf,d=a; d=d.dropna().reset_index(drop=True); R=[]
     if len(d)<200: return R
@@ -90,18 +109,19 @@ def isle(a):
     for yon,g in (("LONG",1),("SHORT",-1)):
         o,c=g*d.o.values,g*d.c.values; h,l=(d.h.values,d.l.values) if g==1 else (-d.l.values,-d.h.values)
         pc=np.r_[c[0],c[:-1]]; tr=np.maximum(h-l,np.maximum(abs(h-pc),abs(l-pc)))
-        K=pd.DataFrame(kurulum(h,l,c,d.qv.values,tr,gm,5e5),columns=["i","stop","h1","h2","EQ","RL","RH","skor","b","q"])
-        if not len(K): continue
-        K=K.sort_values(["i","skor"],ascending=[True,False]).drop_duplicates("i"); bos={"h2":-1,"h1":-1,"EQ":-1}
-        for z in K.itertuples():
-            i=int(z.i); e=c[i]; risk=e-z.stop
-            for hd in ("h2","h1","EQ"):
-                if i<=bos[hd]: continue         # ayni coin+zaman dilimi+yonde acik islem varken yeni islem yok
-                T=getattr(z,hd)
-                if T<=e: continue
-                x,p,du=sonuc(o,h,l,c,i,z.stop,T); bos[hd]=x
-                R.append(dict(s=s,tf=tf,yon=yon,hedef=hd,t=int(d.t[i])+dk,cik=int(d.t[x])+dk,giris=g*e,stop=g*z.stop,tp=g*T,cikis=g*p,durum=du,
-                    rr=(T-e)/risk,risk=risk/abs(e)*100,R0=(p-e)/risk,skor=z.skor,RL=g*z.RL,RH=g*z.RH,bas=int(d.t[int(z.b)]),dev=int(d.t[int(z.q)])))
+        for ad,bay in VARY.items():
+            K=pd.DataFrame(kurulum(h,l,c,d.qv.values,tr,gm,5e5,*bay),columns=["i","stop","h1","h2","EQ","RL","RH","skor","b","q","fa","fu","sev"])
+            if not len(K): continue
+            K=K.sort_values(["i","skor"],ascending=[True,False]).drop_duplicates("i"); bos={"h2":-1,"h1":-1,"EQ":-1}
+            for z in K.itertuples():
+                i=int(z.i); e=c[i]; risk=e-z.stop
+                for hd in ("h2","h1","EQ"):
+                    if i<=bos[hd]: continue         # ayni coin+zaman dilimi+yonde acik islem varken yeni islem yok
+                    T=getattr(z,hd)
+                    if T<=e: continue
+                    x,p,du=sonuc(o,h,l,c,i,z.stop,T); bos[hd]=x
+                    R.append(dict(kural=ad,s=s,tf=tf,yon=yon,hedef=hd,t=int(d.t[i])+dk,cik=int(d.t[x])+dk,giris=g*e,stop=g*z.stop,tp=g*T,cikis=g*p,durum=du,
+                        rr=(T-e)/risk,risk=risk/abs(e)*100,R0=(p-e)/risk,skor=z.skor,RL=g*z.RL,RH=g*z.RH,fa=g*z.fa,fu=g*z.fu,sev=g*z.sev,bas=int(d.t[int(z.b)]),dev=int(d.t[int(z.q)])))
     return R
 def buyut(g,dk):
     k=g.t//(dk*60000)*(dk*60000); r=g.groupby(k).agg(t0=("t","size"),o=("o","first"),h=("h","max"),l=("l","min"),c=("c","last"),qv=("qv","sum")).reset_index()
@@ -115,4 +135,4 @@ if __name__=="__main__":
         if s not in HARIC: J+=[(s,"1h",g),(s,"4h",buyut(g,240))]
     isle(J[0])   # derleme onbellegi
     with ProcessPoolExecutor() as ex: r=pd.DataFrame([z for x in ex.map(isle,J,chunksize=8) for z in x])
-    r.to_parquet(sys.argv[3]); print("coin",len({j[0] for j in J}),"kayit",len(r)); print(r.groupby(["hedef","tf","yon"]).size().unstack())
+    r.to_parquet(sys.argv[3]); print("coin",len({j[0] for j in J}),"kayit",len(r)); print(r[r.hedef=="h2"].groupby(["kural","tf"]).size().unstack())

@@ -11,3 +11,8 @@ Kural: giriş range içine ilk kapanışta, stop deviation ucunda, hedef en uzak
 Sonuç (24.12.2026): 21.889 işlem, kazanma %17,2; aynı stop/hedefle rastgele girişte beklenen %17,7. İşlem başına komisyonsuz -0,04R, %0,2 maliyetle -0,23R.
 
 Sınırlar: bugün listeden kalkmış coinler yok; short için spot fiyat kullanıldı, fonlama ücreti dahil değil; range tanımı kod kuralıdır, gözle seçim değildir.
+
+## Ek kurallar: doldurulmamış imbalance (FVG) + CHoCH
+`backtest.py` dört kuralı birlikte üretir (`temel`, `fvg`, `choch`, `ikisi`), özet: `python karsilastir.py sonuc.parquet 0.2`.
+İkisi birlikte, hedef en uzak likidite: 378 işlem, kazanma %23,0 (rastgele %27,7), maliyetle işlem başına -0,29R.
+`rapor.py` kuralları ayırmaz; tek kurala süzülmüş dosyayla çalıştırılmalıdır.
