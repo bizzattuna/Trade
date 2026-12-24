@@ -6,7 +6,7 @@ import requests, pandas as pd
 
 API = "https://data-api.binance.vision/api/v3"
 STABIL = {"USDC","FDUSD","TUSD","USDP","DAI","EUR","AEUR","EURI","USD1","XUSD","BFUSD","USDE","RLUSD","U","USDS","PYUSD","GBP","TRY","BRL"}
-DK = {"5m":5, "15m":15, "1h":60}
+DK = {"1m":1, "5m":5, "15m":15, "1h":60}
 yerel = threading.local(); kilit = threading.Lock(); sonraki = [0.0]
 
 def al(yol, **p):
