@@ -30,3 +30,23 @@ Sınırlar: komisyon ve kayma dahil değil; bugün listede olmayan (kaldırılm�
 
 Yükseliş öncesi: `python oncesi.py veri` → `python yatay_kural.py veri`, `python oruntu.py veri` (örüntü tanıma modeli)
 (`simule.py`: makine öğrenmesi denemesi, `liste_testi.py`: puan seçimi)
+
+# İlk mum alarmı (Telegram)
+```
+python alarm.py --kur         # bir kez: Telegram'da @BotFather'dan alınan token ile
+python alarm.py               # açık kaldığı sürece her 15 dk mum kapanışında tarar
+python alarm.py --gecmis 48   # son 48 saatte hangi alarmlar gelirdi?
+```
+Kural: coin 24 saattir yatay, önceki 1 saatte %0,5-3 yükselmiş, son 15 dk mumu +%3-8 ve hacmi 7 günlük ortalamanın en az 10 katı.
+`alarmlar.csv` dosyasındaki `kesisim_var_mi` sütununa evet/hayır yazılırsa kesişimin katkısı sonradan ölçülebilir.
+`ayar.json` bot token'ını içerir, paylaşmayın.
+
+| 105 günde 536 alarm, izleyen 24 saat | |
+|---|---|
+| +%10 gördü | %28,7 |
+| +%20 gördü | %11,6 (%95 aralık: 8,9-14,6) |
+| +%50 gördü | %2,6 |
+| -%5 gördü | %58,8 |
+| +%10 hedef / -%5 stop, işlem başına ortalama | -%0,17 (%95 aralık: -0,8 ile +0,5), komisyon hariç |
+
+Önce ufak yükseliş şartı iki dönem karşılaştırılarak seçildi; ileriye dönük sonuç daha zayıf olabilir. Tekrarlamak için: `python ilk_mum.py veri`
