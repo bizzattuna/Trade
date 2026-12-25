@@ -25,12 +25,23 @@ def tg(token, yontem, **p):   # hata mesajina token sizdirmamak icin istisna met
     return j["result"]
 
 def kur():
-    token = input("BotFather'in verdigi token: ").strip()
-    input("Telegram'da botuna 'merhaba' yaz, sonra buraya donup Enter'a bas... ")
-    m = [u["message"]["chat"] for u in tg(token, "getUpdates") or [] if "message" in u]
-    if not m: sys.exit("Mesaj bulunamadi. Bota mesaj yazdigindan emin olup tekrar dene.")
-    AYAR.write_text(json.dumps({"token": token, "chat": m[-1]["id"]}))
-    if tg(token, "sendMessage", chat_id=m[-1]["id"], text="Kurulum tamam, alarmlar buraya gelecek."): print("Tamam! Artik botu calistirabilirsin.")
+    import re, webbrowser
+    while True:
+        m = re.search(r"\d{6,}:[A-Za-z0-9_-]{35}", input("Yeni token'i BIR KEZ yapistir, Enter'a bas: "))   # ust uste yapismissa ilkini alir
+        if not m: print("Bu bir token degil. BotFather'daki token'i kopyalayip tekrar dene."); continue
+        token = m.group(); ben = tg(token, "getMe")
+        if ben: break
+        print("Telegram bu token'i kabul etmedi. BotFather'dan en son aldigin token'i dene.")
+    link = f"https://t.me/{ben['username']}"; tg(token, "deleteWebhook")
+    print(f"\nBotun bulundu: {ben['first_name']} (@{ben['username']})\nSimdi su linki ac, BASLAT'a bas ve merhaba yaz:\n  {link}\nBekliyorum, bu pencerede bir sey yapmana gerek yok...", flush=True)
+    webbrowser.open(link); bit = time.time()+600
+    while time.time() < bit:
+        c = [x["chat"]["id"] for u in tg(token, "getUpdates") or [] for x in u.values() if isinstance(x, dict) and x.get("chat", {}).get("type") == "private"]
+        if c:
+            AYAR.write_text(json.dumps({"token": token, "chat": c[-1]}))
+            if tg(token, "sendMessage", chat_id=c[-1], text="Kurulum tamam, alarmlar buraya gelecek."): print("Tamam! Artik botu calistirabilirsin."); return
+        time.sleep(2)
+    sys.exit("10 dakikada mesaj gelmedi. Komutu tekrar calistir.")
 
 def metin(z):
     return (f"🔔 {z.s}  ilk hacimli mum\nFiyat {z.c:.8g}  ({saat(z.t+ADIM)} kapanışı)\nMum: +%{z.mum:.1f}, hacim normalin {z.hk:.0f} katı\n"
