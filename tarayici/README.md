@@ -69,3 +69,7 @@ Hareketin başladığı yönde %10+: %16, ters yönde: %1.
 Eski kural `--gec` ile: günde ~19 alarm, %10+: %41, ama coin zaten 60 dk'da %8+ oynamış olur.
 Araştırma: `erken_1dk.py` (fiyat hiç oynamamışken), `baslangic_1dk.py` (ilk kıpırdama).
 Kayıt: `hacim_alarmlari.csv`
+
+## Stop testi (`python stop_testi.py dk1.npz 0.2`)
+173 alarm, hareketin başladığı yönde giriş, %0,2 maliyet. Hiçbir stop/çıkış net kâr göstermedi; %3 stop + %10 hedef + 60 dk: işlem başına +%0,06 (aralık -0,7 / +0,7). Giriş 1 dk gecikirse -%0,32, 3 dk gecikirse -%0,55.
+%10'a giden 33 alarmda önceki en büyük geri çekilme: medyan %1,3; %90'ında %3,8'in altında.
