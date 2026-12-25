@@ -1,7 +1,8 @@
-"""1 DK HACIM BOTU: 30 dk icinde bir yone %10+ hareket etme ihtimali yuksek coinlerin ADINI Telegram'a atar (yon belirtmez).
-  python hacim_bot.py --kur    Telegram'i bir kez ayarla
-  python hacim_bot.py          calistir (acik kaldigi surece her dakika tarar)
-Kural: 2 dk hacmi normalin >=10 kati, 5 dk bandi >=%7, 60 dk degisimi >=%8 (iki yonden biri). Ayni coin 60 dk'da bir."""
+"""1 DK HACIM BOTU: hareket YENI baslarken coinin ADINI Telegram'a atar (yon belirtmez).
+  python hacim_bot.py --kur     Telegram'i bir kez ayarla
+  python hacim_bot.py           calistir (acik kaldigi surece her dakika tarar)
+  python hacim_bot.py --gec     eski kural: 60 dk'da zaten %8+ oynamis coinler
+Kural: 2 dk hacmi normalin >=100 kati; 10 dk oncesine kadar sakin (60 dk bandi <=%4, 24s degisim <=%10); son 10 dk'da %3-8 gitmis. Ayni coin 60 dk'da bir."""
 import sys, time, json, csv, pathlib, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, pandas as pd
@@ -11,18 +12,25 @@ from indir_1dk import HARIC
 
 M = 60000; D = 1440; N = D+80; ARA = 60
 KAT, BANT, SAAT, GENEL = 10, 7, 8, 40        # GENEL: ayni dakikada bu kadar coinde hacim patlamissa piyasa geneli, alarm yok
+ERKEN_KAT, GIT_ALT, GIT_UST, SAKIN60, SAKIN24 = 100, 3, 8, 4, 10; ERKEN = "--gec" not in sys.argv
 KAYIT = pathlib.Path(__file__).parent/"hacim_alarmlari.csv"
 
-def kosul(h, l, c, v):
+def kosul(h, l, c, v, erken=None):
     """dakika x coin matrisleri -> o dakikanin kapanisinda alarm sartlari saglaniyor mu (soguma haric)"""
-    n, m = c.shape; v0 = np.nan_to_num(v).astype(np.float64); C = lambda x: np.vstack([np.zeros((1,m)), np.cumsum(x, 0)])
+    erken = ERKEN if erken is None else erken; n, m = c.shape; v0 = np.nan_to_num(v).astype(np.float64); C = lambda x: np.vstack([np.zeros((1,m)), np.cumsum(x, 0)])
     def top(cs, k, g=0): x = np.full((n,m), np.nan); x[k+g-1:] = cs[k:n-g+1]-cs[:n-k-g+1]; return x
     cv, cn = C(v0), C((~np.isnan(c)).astype(float)); ref = top(cv, D, 5)/D; iki = top(cv, 2)
     with np.errstate(invalid="ignore", divide="ignore"):
         T = (iki/2/(ref+1) >= KAT) & (ref*D >= 3e5) & (top(cn, D, 5) > .9*D) & ~np.isnan(c) & (iki >= 5000)
         P = lambda x: pd.DataFrame(x).rolling(5, min_periods=1); bant = (P(h).max().values/P(l).min().values-1)*100
         cf = pd.DataFrame(c).ffill(limit=30).values; d60 = np.full((n,m), np.nan); d60[60:] = (cf[60:]/cf[:-60]-1)*100
-        return T & (bant >= BANT) & (abs(d60) >= SAAT) & (T.sum(1, keepdims=True) < GENEL)
+        T = T & (T.sum(1, keepdims=True) < GENEL)
+        if erken:
+            def kay(x, k): y = np.full((n,m), np.nan); y[k:] = x[:-k]; return y
+            R = lambda x: pd.DataFrame(x).rolling(60, min_periods=1); once = kay(cf, 10); git = abs(cf/once-1)*100
+            b60 = (kay(R(h).max().values, 10)/kay(R(l).min().values, 10)-1)*100; d24 = abs(once/kay(cf, D+10)-1)*100
+            return T & (iki/2/(ref+1) >= ERKEN_KAT) & (git >= GIT_ALT) & (git <= GIT_UST) & (b60 <= SAKIN60) & (d24 <= SAKIN24)
+        return T & (bant >= BANT) & (abs(d60) >= SAAT)
 
 class Veri:
     def __init__(s): s.yukle()

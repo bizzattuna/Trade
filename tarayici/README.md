@@ -63,5 +63,9 @@ Yön belirlemez. Aynı anda 40+ coinde hacim patlayan piyasa geneli anlar hariç
 python hacim_bot.py --kur    # bir kez
 python hacim_bot.py
 ```
-Botun birebir aynı kuralı 30 günde (`python hacim_bot_test.py dk1.npz`): 547 alarm, günde ~19. Alarmdan SONRA 30 dk içinde bir yöne %10+: %41 (son 10 günde de %41, aralık 35-46); 60 dk: %53.
+Kural (hareket yeni başlarken): 2 dk hacmi ≥100x, 10 dk öncesine kadar sakin, son 10 dk'da %3-8 gitmiş.
+30 günde (`python hacim_bot_test.py dk1.npz`): 173 alarm, günde 6. Alarmdan SONRA 30 dk içinde bir yöne %10+: %16 (aralık 11-22; son 10 günde %13), %5+: %51.
+Hareketin başladığı yönde %10+: %16, ters yönde: %1.
+Eski kural `--gec` ile: günde ~19 alarm, %10+: %41, ama coin zaten 60 dk'da %8+ oynamış olur.
+Araştırma: `erken_1dk.py` (fiyat hiç oynamamışken), `baslangic_1dk.py` (ilk kıpırdama).
 Kayıt: `hacim_alarmlari.csv`
